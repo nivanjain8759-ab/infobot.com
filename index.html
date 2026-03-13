@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* CRITICAL FIX 3: Mobile View 100dvh to prevent input crushing */
+        body { 
+            min-height: 100dvh; 
+            display: flex; 
+            flex-direction: column; 
+            overflow: hidden; 
+            margin: 0;
+            background-color: #f9fafb;
+        }
+        
+        /* Custom scrollbar for a polished look */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .markdown-body pre { background: #1e293b; color: #e2e8f0; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
+        .markdown-body code { font-family: monospace; }
+        
+        /* Modal Backdrop Overlay */
+        #settings-modal { background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body>
+    <div class="flex flex-1 w-full overflow-hidden">
+        
+        <aside id="sidebar" class="w-64 bg-gray-900 text-gray-300 flex flex-col flex-shrink-0 transition-transform duration-300 absolute md:relative z-40 h-full -translate-x-full md:translate-x-0">
+            <div class="p-4 flex-shrink-0 flex items-center justify-between border-b border-gray-800">
+                <span class="font-bold text-white tracking-wide">AI Builder</span>
+                <button id="close-sidebar-btn" class="md:hidden text-gray-400 hover:text-white">✕</button>
+            </div>
+            
+            <div class="p-4 flex-shrink-0">
+                <button id="new-project-btn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    New Project
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-2 space-y-1" id="project-list">
+                </div>
+
+            <div class="p-4 flex-shrink-0 border-t border-gray-800">
+                <button id="open-settings-btn" class="w-full flex items-center gap-3 text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Settings
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 bg-white relative">
+            
+            <header class="h-14 border-b border-gray-200 bg-gray-50 flex items-center justify-between px-4 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <button id="hamburger-btn" class="md:hidden text-gray-600 hover:text-gray-900">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <div class="hidden sm:flex items-center gap-1.5">
+                        <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                        <div class="w-3 h-3 rounded-full bg-yellow-400"></div>
+                        <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                    </div>
+                </div>
+
+                <div class="flex bg-gray-200 p-1 rounded-lg">
+                    <button id="tab-chat" class="md:hidden px-3 py-1 text-sm font-medium rounded shadow-sm bg-white text-gray-800">Chat</button>
+                    <button id="tab-preview" class="px-3 py-1 text-sm font-medium rounded text-gray-600 hover:text-gray-800 md:bg-white md:shadow-sm md:text-gray-800">Preview</button>
+                    <button id="tab-code" class="px-3 py-1 text-sm font-medium rounded text-gray-600 hover:text-gray-800">Code</button>
+                </div>
+
+                <button id="download-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden sm:inline">Download</span>
+                </button>
+            </header>
+
+            <div class="flex-1 flex flex-row overflow-hidden relative">
+                
+                <div id="viewport-panel" class="hidden md:flex flex-1 flex-col relative bg-gray-100">
+                    <div id="empty-state" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
+                        <svg class="w-16 h-16 mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        <p>Generate code to see the preview here.</p>
+                    </div>
+                    <iframe id="preview-frame" class="w-full h-full absolute inset-0 bg-white border-none hidden sandbox="allow-scripts allow-same-origin""></iframe>
+                    <pre id="code-container" class="w-full h-full absolute inset-0 bg-gray-900 text-green-400 p-6 overflow-auto hidden text-sm font-mono whitespace-pre-wrap"></pre>
+                </div>
+
+                <div id="chat-panel" class="w-full md:w-[400px] flex flex-col flex-shrink-0 border-l border-gray-200 bg-white">
+                    
+                    <div id="chat-history" class="flex-1 overflow-y-auto p-4 space-y-6">
+                        </div>
+
+                    <footer class="p-3 bg-gray-50 border-t border-gray-200 flex-shrink-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                        <div class="relative flex items-end gap-2 bg-white border border-gray-300 rounded-xl focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 p-1 shadow-sm transition-all">
+                            <textarea id="chat-input" rows="1" class="w-full max-h-32 min-h-[44px] p-2.5 pl-3 bg-transparent border-none resize-none focus:outline-none text-sm" placeholder="Describe your website layout..."></textarea>
+                            <button id="send-btn" class="p-2.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex-shrink-0 disabled:opacity-50">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                            </button>
+                        </div>
+                    </footer>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="settings-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 m-4 transform transition-all">
+            <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">Configuration</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">API URL (Endpoint)</label>
+                    <input type="text" id="setting-url" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">API Key</label>
+                    <input type="password" id="setting-key" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none" placeholder="sk-or-v1-...">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Model ID</label>
+                    <input type="text" id="setting-model" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button id="close-settings-btn" class="px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">Cancel</button>
+                <button id="save-settings-btn" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">Save Details</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // SYSTEM LOGIC: Hidden System Prompt
+        const SYSTEM_PROMPT = "You are an expert web developer. Output ONLY raw HTML code representing a single-file application. Include all CSS (via Tailwind CDN or style tags) and JS inside the file. Do NOT use markdown code block backticks around the output. Do NOT provide explanations. Start exactly with <!DOCTYPE html>.";
+
+        // CRITICAL FIX 1: Default OpenRouter Setup
+        const DEFAULT_SETTINGS = {
+            apiUrl: "https://openrouter.ai/api/v1/chat/completions",
+            apiKey: "",
+            modelId: "deepseek/deepseek-r1:free"
+        };
+
+        // State Management
+        let settings = JSON.parse(localStorage.getItem('ai_builder_settings')) || { ...DEFAULT_SETTINGS };
+        let projects = JSON.parse(localStorage.getItem('ai_builder_projects')) || [];
+        let activeProjectId = localStorage.getItem('ai_builder_active_id') || null;
+        let isGenerating = false;
+
+        // DOM Elements
+        const DOM = {
+            chatHistory: document.getElementById('chat-history'),
+            chatInput: document.getElementById('chat-input'),
+            sendBtn: document.getElementById('send-btn'),
+            projectList: document.getElementById('project-list'),
+            previewFrame: document.getElementById('preview-frame'),
+            codeContainer: document.getElementById('code-container'),
+            emptyState: document.getElementById('empty-state'),
+            modal: document.getElementById('settings-modal'),
+            sidebar: document.getElementById('sidebar'),
+            // Tabs & Viewports
+            tabChat: document.getElementById('tab-chat'),
+            tabPreview: document.getElementById('tab-preview'),
+            tabCode: document.getElementById('tab-code'),
+            chatPanel: document.getElementById('chat-panel'),
+            viewportPanel: document.getElementById('viewport-panel')
+        };
+
+        // --- Initialization ---
+        function init() {
+            if (projects.length === 0) createProject();
+            if (!activeProjectId || !projects.find(p => p.id === activeProjectId)) {
+                activeProjectId = projects[0].id;
+            }
+            renderProjectList();
+            loadProject(activeProjectId);
+            autoResizeTextarea();
+        }
+
+        function saveData() {
+            localStorage.setItem('ai_builder_projects', JSON.stringify(projects));
+            localStorage.setItem('ai_builder_active_id', activeProjectId);
+        }
+
+        // --- Project Management ---
+        function createProject() {
+            const project = {
+                id: 'proj_' + Date.now(),
+                name: 'New Project',
+                history: [],
+                generatedCode: ''
+            };
+            projects.unshift(project);
+            activeProjectId = project.id;
+            saveData();
+            renderProjectList();
+            loadProject(project.id);
+            if(window.innerWidth < 768) toggleSidebar(false);
+            return project;
+        }
+
+        function loadProject(id) {
+            activeProjectId = id;
+            saveData();
+            const project = projects.find(p => p.id === id);
+            
+            // Render History
+            DOM.chatHistory.innerHTML = '';
+            if (project.history.length === 0) {
+                appendUIMessage('assistant', 'Hello! What kind of website would you like to build today?');
+            } else {
+                project.history.forEach(msg => appendUIMessage(msg.role, msg.content, true));
+            }
+            
+            // Render Output
+            updateViewport(project.generatedCode);
+            renderProjectList();
+            scrollToBottom();
+        }
+
+        function renderProjectList() {
+            DOM.projectList.innerHTML = projects.map(p => `
+                <button onclick="loadProject('${p.id}')" class="w-full text-left px-3 py-2 text-sm rounded-md truncate transition-colors ${p.id === activeProjectId ? 'bg-gray-800 text-white font-medium' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}">
+                    ${p.name}
+                </button>
+            `).join('');
+        }
+
+        // --- UI Interactions ---
+        function appendUIMessage(role, content, skipScroll = false) {
+            const isUser = role === 'user';
+            
+            // Very simple markdown extraction for display if the model outputted <think> or ```html
+            let displayContent = content;
+            if(!isUser) {
+                displayContent = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+                const match = displayContent.match(/
+http://googleusercontent.com/immersive_entry_chip/0
+http://googleusercontent.com/immersive_entry_chip/1
+
+### Next Steps
+Would you like me to walk you through how the anti-crash JSON parsing logic behaves under different failure conditions, or are you ready to test the HTML file directly?
